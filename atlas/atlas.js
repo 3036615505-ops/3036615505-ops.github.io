@@ -32,6 +32,8 @@
     publishedThrough: 0,
     hover: null,
     selected: null,
+    selectedEvent: null,
+    returnEvent: null,
     query: '',
     group: null,
     view: { x: 0, y: 0, k: 1 },
@@ -346,7 +348,7 @@
   }
 
   function revealPanel() {
-    if (!state.selected || panel.hidden) return;
+    if ((!state.selected && !state.selectedEvent) || panel.hidden) return;
     const rect = panel.getBoundingClientRect();
     const topVisible = rect.top >= 0 && rect.top < window.innerHeight * 0.65;
     if (!topVisible) {
@@ -354,16 +356,51 @@
     }
   }
 
-  function select(id, push) {
-    state.selected = id && nodeById[id] ? id : null;
+  function pushHistory(kind, id) {
+    const suffix = id ? `#${kind === 'event' ? 'event/' : ''}${encodeURIComponent(id)}` : '';
+    try {
+      history.pushState({ atlas: { kind, id } }, '', location.pathname + location.search + suffix);
+    } catch (err) { /* file:// */ }
+  }
+
+  function select(id, push, options) {
+    const next = id && nodeById[id] ? id : null;
+    const fromEvent = options && options.fromEvent ? state.selectedEvent : null;
+    state.selected = next;
+    state.selectedEvent = null;
+    state.returnEvent = fromEvent || null;
     applyFocus();
     renderPanel(state.selected);
     updateEventHighlight();
-    if (push !== false) {
-      const suffix = state.selected ? `#${state.selected}` : '';
-      try { history.replaceState(null, '', location.pathname + location.search + suffix); } catch (err) { /* file:// */ }
+    if (push !== false) pushHistory('entity', next);
+    if (next) revealPanel();
+  }
+
+  function selectEvent(id, push) {
+    const event = state.events.find(item => item.id === id);
+    if (!event) {
+      select(null, push);
+      return;
     }
-    if (state.selected) revealPanel();
+    state.selected = null;
+    state.selectedEvent = event.id;
+    state.returnEvent = null;
+    applyFocus();
+    renderEventPanel(event);
+    updateEventHighlight();
+    if (push !== false) pushHistory('event', event.id);
+    revealPanel();
+  }
+
+  function restoreFromLocation() {
+    const hash = decodeURIComponent(location.hash.replace(/^#/, ''));
+    if (hash.startsWith('event/')) {
+      selectEvent(hash.slice(6), false);
+    } else if (hash && nodeById[hash]) {
+      select(hash, false);
+    } else {
+      select(null, false);
+    }
   }
 
   let spoilerResolve = null;
@@ -441,12 +478,14 @@
       .sort((a, b) => relationOrder.indexOf(a.kind) - relationOrder.indexOf(b.kind));
     const events = state.events.filter(event => event.participants.includes(id)).slice(0, 5);
     const foreshadowing = state.foreshadowing.filter(item => (item.owner || []).includes(id));
+    const returnEvent = state.returnEvent ? state.events.find(item => item.id === state.returnEvent) : null;
 
     const header = node.type === 'place'
       ? `<div class="atlas-panel-portrait atlas-panel-portrait--place">${iconMarkup(node.id)}</div>`
       : `<div class="atlas-panel-portrait"><img src="../assets/portrait-${node.id}-1024.webp" alt="${esc(node.name)}立绘"><span class="atlas-panel-seal">${esc(groupName(node.group))}</span></div>`;
 
     panel.innerHTML = `
+      ${returnEvent ? `<button class="atlas-back-link" type="button" data-back-event="${returnEvent.id}">← 返回「${esc(returnEvent.title)}」</button>` : ''}
       ${header}
       <p class="atlas-panel-kicker">${esc(groupName(node.group))} · ${node.type === 'place' ? '地点' : '人物'}</p>
       <h2>${esc(node.name)}</h2>
@@ -488,10 +527,39 @@
       button.addEventListener('click', () => select(button.dataset.target));
     });
     panel.querySelectorAll('[data-event-jump]').forEach(button => {
-      button.addEventListener('click', () => {
-        const event = state.events.find(item => item.id === button.dataset.eventJump);
-        if (event && event.participants.length) select(event.participants[0]);
-      });
+      button.addEventListener('click', () => selectEvent(button.dataset.eventJump, true));
+    });
+    panel.querySelectorAll('[data-back-event]').forEach(button => {
+      button.addEventListener('click', () => selectEvent(button.dataset.backEvent, true));
+    });
+  }
+
+  function renderEventPanel(event) {
+    panel.hidden = false;
+    document.querySelector('.atlas-stage')?.classList.remove('is-empty');
+    const participants = event.participants.map(id => nodeById[id]).filter(Boolean);
+    const date = formatDate(event.date);
+    const time = TIME_LABEL[event.timeOfDay] || event.timeOfDay || '';
+    panel.innerHTML = `
+      <button class="atlas-back-link" type="button" data-back-timeline>← 返回时间线</button>
+      <p class="atlas-event-kicker">第 ${event.chapter} 章 · ${esc(date)}${time ? ' · ' + esc(time) : ''}</p>
+      <h2 class="atlas-event-title">${esc(event.title)}</h2>
+      <p class="atlas-event-place">${esc(placeName(event))}</p>
+      <p class="atlas-panel-summary">${esc(event.summary || '')}</p>
+      <div class="atlas-panel-sep"></div>
+      <p class="atlas-panel-label">参与者 · ${participants.length}</p>
+      <div class="atlas-people">
+        ${participants.map(node => `<button class="atlas-person-chip" type="button" data-target="${node.id}">${node.type === 'place' ? iconMarkup(node.id) : `<img src="../assets/portrait-${node.id}-thumb.webp" alt="">`}<span>${esc(node.name)}</span></button>`).join('')}
+      </div>
+      ${event.evidence?.length ? `<div class="atlas-panel-sep"></div><p class="atlas-panel-label">证据</p><p class="atlas-panel-note">${event.evidence.map(esc).join('；')}</p>` : ''}
+      ${event.note ? `<p class="atlas-panel-note">${esc(event.note)}</p>` : ''}`;
+
+    panel.querySelector('[data-back-timeline]').addEventListener('click', () => {
+      select(null, true);
+      document.getElementById('timelineSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    panel.querySelectorAll('[data-target]').forEach(button => {
+      button.addEventListener('click', () => select(button.dataset.target, true, { fromEvent: event.id }));
     });
   }
 
@@ -511,17 +579,18 @@
       </button>`;
     }).join('');
     grid.querySelectorAll('[data-event]').forEach(button => {
-      button.addEventListener('click', () => {
-        const event = state.events.find(item => item.id === button.dataset.event);
-        if (event && event.participants.length) select(event.participants[0]);
-      });
+      button.addEventListener('click', () => selectEvent(button.dataset.event, true));
     });
   }
 
   function updateEventHighlight() {
     document.querySelectorAll('[data-event]').forEach(button => {
       const event = state.events.find(item => item.id === button.dataset.event);
-      button.classList.toggle('is-active', Boolean(state.selected && event && event.participants.includes(state.selected)));
+      const active = state.selectedEvent
+        ? event && event.id === state.selectedEvent
+        : Boolean(state.selected && event && event.participants.includes(state.selected));
+      button.classList.toggle('is-active', Boolean(active));
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
   }
 
@@ -645,7 +714,7 @@
     if (window.ATLAS_FULL) return Promise.resolve(window.ATLAS_FULL);
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'generated/full.js?v=166';
+      script.src = 'generated/full.js?v=167';
       script.onload = () => window.ATLAS_FULL ? resolve(window.ATLAS_FULL) : reject(new Error('empty'));
       script.onerror = () => reject(new Error('load failed'));
       document.head.appendChild(script);
@@ -853,10 +922,7 @@
     else window.addEventListener('resize', syncCompact);
     syncCompact();
 
-    window.addEventListener('hashchange', () => {
-      const id = decodeURIComponent(location.hash.replace(/^#/, ''));
-      if (id && nodeById[id]) select(id, false);
-    });
+    window.addEventListener('popstate', restoreFromLocation);
   }
 
   function init() {
@@ -867,8 +933,7 @@
     setPayload(window.ATLAS_READER, false);
     renderAll();
     bindInteractions();
-    const initial = decodeURIComponent(location.hash.replace(/^#/, ''));
-    if (initial && nodeById[initial]) select(initial, false);
+    restoreFromLocation();
   }
 
   init();

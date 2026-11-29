@@ -90,11 +90,9 @@
   border: 1px solid var(--border-light); color: var(--text-muted); font-size: 10.5px; pointer-events: none;
 }
 .atlas-legend {
-  position: absolute; left: 14px; bottom: 11px; z-index: 3;
-  display: grid; grid-template-columns: repeat(3, auto); gap: 5px 12px;
-  padding: 8px 10px; border-radius: 10px;
-  background: color-mix(in srgb, var(--bg-card) 86%, transparent);
-  border: 1px solid var(--border-light);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 16px;
+  padding: 11px 14px 12px; border-top: 1px solid var(--border-light);
+  background: var(--bg-card);
 }
 .atlas-legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--text-muted); white-space: nowrap; }
 .atlas-legend-item svg { width: 14px; height: 14px; overflow: visible; }
@@ -277,10 +275,7 @@ svg.has-focus .atlas-edge:not(.is-active):not(.is-neighbor) { --eo: .07; }
   .atlas-search input { width: 100%; }
   .atlas-map-wrap::after { display: none; }
   .atlas-map-hint { display: none; }
-  .atlas-legend {
-    position: static; margin: 0 12px 12px; grid-template-columns: repeat(3, auto);
-    gap: 5px 12px; padding: 0; background: transparent; border: 0;
-  }
+  .atlas-legend { gap: 7px 13px; padding: 10px 13px 11px; }
   .atlas-event-grid { grid-template-columns: 1fr; }
   .atlas-index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .atlas-panel-cover { height: 172px; }
@@ -364,3 +359,23 @@ body.atlas-modal-open { overflow: hidden; }
 
 /* 星图页保留全站底部导航 */
 .atlas-body.tab-page-body .atlas-page { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+
+/* 事件详情与返回 */
+.atlas-back-link {
+  display: inline-flex; align-items: center; gap: 4px; margin: 0 0 14px; padding: 0;
+  border: 0; background: transparent; color: var(--accent-text);
+  font: 11px var(--sans); letter-spacing: .04em; cursor: pointer;
+}
+.atlas-back-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.atlas-event-kicker { margin: 0 0 6px; font-size: 10px; letter-spacing: .14em; color: var(--accent-text); }
+.atlas-event-title { margin: 0; font: 25px/1.35 "Noto Serif SC", "Songti SC", serif; font-weight: 600; }
+.atlas-event-place { margin: 6px 0 0; font-size: 11.5px; color: var(--text-muted); }
+.atlas-people { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.atlas-person-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 3px;
+  border: 1px solid var(--border-light); border-radius: 999px;
+  background: var(--card-warm); color: var(--text); font-size: 11px; cursor: pointer;
+}
+.atlas-person-chip:hover { border-color: var(--accent); }
+.atlas-person-chip img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; object-position: center 20%; }
+.atlas-person-chip svg { width: 22px; height: 22px; }
