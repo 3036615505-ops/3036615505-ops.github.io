@@ -25,6 +25,7 @@ const timelineSource = readJson(path.join(ATLAS, 'data/timeline.json')).items;
 const claimSource = readJson(path.join(ATLAS, 'data/claims.json')).items;
 const foreshadowingSource = readJson(path.join(ATLAS, 'data/foreshadowing.json')).items;
 const readerSource = readJson(path.join(ATLAS, 'data/reader.json'));
+const characterTextSource = readJson(path.join(ATLAS, 'data/character-text.json'));
 
 const placesDir = path.join(ATLAS, 'data/entities/places');
 const placeFiles = fs.readdirSync(placesDir).filter(file => file.endsWith('.json')).sort();
@@ -61,6 +62,7 @@ const hash = crypto.createHash('sha256');
   path.join(ATLAS, 'data/claims.json'),
   path.join(ATLAS, 'data/foreshadowing.json'),
   path.join(ATLAS, 'data/reader.json'),
+  path.join(ATLAS, 'data/character-text.json'),
   ...placeFiles.map(file => path.join(placesDir, file))
 ].sort().forEach(file => {
   hash.update(rel(file));
@@ -71,23 +73,24 @@ const sourceHash = hash.digest('hex').slice(0, 12);
 const entities = [
   ...characterSource.map(character => {
     const override = overrides.characters?.[character.slug] || {};
+    const text = characterTextSource.characters?.[character.slug] || {};
     return {
       id: character.slug,
       type: 'character',
-      name: character.name,
-      group: character.group,
-      role: character.role,
-      summary: character.desc,
-      quote: character.quote || '',
-      birthday: character.birthday || null,
-      traits: character.traits || [],
-      tags: character.tags || [],
-      bio: character.bio || [],
+      name: text.name ?? character.name,
+      group: text.group ?? character.group,
+      role: text.role ?? character.role,
+      summary: text.summary ?? character.desc,
+      quote: text.quote ?? character.quote ?? '',
+      birthday: text.birthday || character.birthday || null,
+      traits: text.traits ?? character.traits ?? [],
+      tags: text.tags ?? character.tags ?? [],
+      bio: text.bio ?? character.bio ?? [],
       portrait: character.portrait || null,
-      aliases: override.aliases || [],
-      deceased: Boolean(override.deceased),
-      status: override.status || 'canon',
-      source: { kind: 'projection', file: 'content/characters.json', upstream: 'js/characters-data.js', id: character.slug },
+      aliases: text.aliases ?? override.aliases ?? [],
+      deceased: text.deceased ?? Boolean(override.deceased),
+      status: text.status ?? override.status ?? 'canon',
+      source: { kind: 'projection', file: 'content/characters.json', upstream: 'js/characters-data.js', id: character.slug, textOverride: text && Object.keys(text).length ? 'atlas/data/character-text.json' : undefined },
       graph: layout.nodes[character.slug] || null
     };
   }),

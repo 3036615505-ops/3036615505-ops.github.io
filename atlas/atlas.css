@@ -62,6 +62,8 @@
 }
 .atlas-tool-btn:hover { border-color: var(--accent); color: var(--accent-text); }
 .atlas-stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+.atlas-stage.is-empty { grid-template-columns: minmax(0, 1fr); }
+.atlas-panel[hidden] { display: none; }
 .atlas-map-card {
   background: var(--bg-card); border: 1px solid var(--card-border); border-radius: var(--radius-lg);
   box-shadow: var(--card-shadow); overflow: hidden;

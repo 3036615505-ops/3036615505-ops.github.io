@@ -355,23 +355,15 @@
   }
 
   function renderPanel(id) {
+    const stage = document.querySelector('.atlas-stage');
     if (!id) {
-      const counts = state.payload?.counts || {};
-      panel.innerHTML = `
-        <div class="atlas-panel-cover"><span class="atlas-panel-cover-mark">渊</span></div>
-        <p class="atlas-panel-kicker">怎么读</p>
-        <h2>从一个人开始</h2>
-        <p class="atlas-panel-summary">圆是人物，方是地点；双圈是主视角，虚线圈是已故。线型再分关系：实线亲缘，长虚线情感，点线师生，短虚线地点。</p>
-        <div class="atlas-panel-sep"></div>
-        <p class="atlas-panel-label">当前视图</p>
-        <p class="atlas-panel-note">${state.mode === 'full'
-          ? `完整视图 · ${counts.entities || NODES.length} 个实体 · ${counts.relations || EDGES.length} 条关系`
-          : `已发布至第 ${state.publishedThrough} 章 · 显示 ${counts.entities || NODES.length} 个实体；还有 ${counts.hiddenEntities || 0} 个尚未登场`}</p>
-        <div class="atlas-panel-sep"></div>
-        <p class="atlas-panel-label">提示</p>
-        <p class="atlas-panel-note">点击地图上的肖像，或下方索引里的名字。悬停可以只看一个人的一度关系。</p>`;
+      panel.hidden = true;
+      panel.innerHTML = '';
+      stage?.classList.add('is-empty');
       return;
     }
+    panel.hidden = false;
+    stage?.classList.remove('is-empty');
 
     const node = nodeById[id];
     const relationOrder = ['family', 'love', 'friend', 'mentor', 'place'];
@@ -477,9 +469,7 @@
             <span><span class="atlas-index-name">${esc(node.name)}</span><span class="atlas-index-role">${esc(node.role)}</span></span>
           </button>`).join('')}
       </div></div>`;
-    }).join('') + (state.mode === 'reader' && counts.hiddenEntities
-      ? `<p class="atlas-index-note">还有 ${counts.hiddenEntities} 个实体尚未在第 ${state.publishedThrough} 章前登场，已隐藏。</p>`
-      : '');
+    }).join('');
 
     wrap.querySelectorAll('[data-id]').forEach(button => {
       button.addEventListener('click', () => select(button.dataset.id));
@@ -553,7 +543,7 @@
     button.disabled = state.fullLoading;
     note.textContent = state.mode === 'full'
       ? `完整视图 · ${counts.entities || NODES.length} 个实体 · ${counts.relations || EDGES.length} 条关系 · 含未发布内容`
-      : `已按第 ${state.publishedThrough} 章过滤 · ${counts.hiddenEntities || 0} 个实体尚未登场`;
+      : `已按第 ${state.publishedThrough} 章过滤`;
     document.getElementById('atlasStats').textContent = `${NODES.length} 个节点 · ${EDGES.length} 条关系`;
   }
 
@@ -572,7 +562,7 @@
     if (window.ATLAS_FULL) return Promise.resolve(window.ATLAS_FULL);
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'generated/full.js?v=158';
+      script.src = 'generated/full.js?v=159';
       script.onload = () => window.ATLAS_FULL ? resolve(window.ATLAS_FULL) : reject(new Error('empty'));
       script.onerror = () => reject(new Error('load failed'));
       document.head.appendChild(script);
