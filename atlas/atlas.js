@@ -479,14 +479,12 @@
     const events = state.events.filter(event => event.participants.includes(id)).slice(0, 5);
     const foreshadowing = state.foreshadowing.filter(item => (item.owner || []).includes(id));
     const returnEvent = state.returnEvent ? state.events.find(item => item.id === state.returnEvent) : null;
-    panel.classList.toggle('has-back', Boolean(returnEvent));
 
     const header = node.type === 'place'
       ? `<div class="atlas-panel-portrait atlas-panel-portrait--place">${iconMarkup(node.id)}</div>`
       : `<div class="atlas-panel-portrait"><img src="../assets/portrait-${node.id}-1024.webp" alt="${esc(node.name)}立绘"><span class="atlas-panel-seal">${esc(groupName(node.group))}</span></div>`;
 
     panel.innerHTML = `
-      ${returnEvent ? `<button class="atlas-back-link" type="button" data-back-event="${returnEvent.id}">← 返回「${esc(returnEvent.title)}」</button>` : ''}
       ${header}
       <p class="atlas-panel-kicker">${esc(groupName(node.group))} · ${node.type === 'place' ? '地点' : '人物'}</p>
       <h2>${esc(node.name)}</h2>
@@ -522,7 +520,8 @@
         <p class="atlas-panel-note">${foreshadowing.map(item => esc(item.title)).join('；')}</p>` : ''}
       <p class="atlas-panel-note">${state.mode === 'full'
         ? '完整视图包含未发布内容。'
-        : `只显示第 ${state.publishedThrough} 章前的内容；完整视图里还有后续关系。`}</p>`;
+        : `只显示第 ${state.publishedThrough} 章前的内容；完整视图里还有后续关系。`}</p>
+      ${returnEvent ? `<footer class="atlas-panel-footer"><button class="atlas-back-link" type="button" data-back-event="${returnEvent.id}">← 返回「${esc(returnEvent.title)}」</button></footer>` : ''}`;
 
     panel.querySelectorAll('[data-target]').forEach(button => {
       button.addEventListener('click', () => select(button.dataset.target));
@@ -538,7 +537,6 @@
   function renderEventPanel(event) {
     panel.hidden = false;
     document.querySelector('.atlas-stage')?.classList.remove('is-empty');
-    panel.classList.remove('has-back');
     const participants = event.participants.map(id => nodeById[id]).filter(Boolean);
     const placeNode = event.place ? nodeById[event.place] : null;
     const placeLabel = placeNode?.name || event.placeText || '';
@@ -551,7 +549,6 @@
         : `<span class="atlas-person-chip is-static">${placeIcon}<span>${esc(placeLabel)}</span></span>`)
       : '';
     panel.innerHTML = `
-      <button class="atlas-back-link" type="button" data-back-timeline>← 返回时间线</button>
       <p class="atlas-event-kicker">第 ${event.chapter} 章 · ${esc(date)}${time ? ' · ' + esc(time) : ''}</p>
       <h2 class="atlas-event-title">${esc(event.title)}</h2>
       <p class="atlas-panel-summary">${esc(event.summary || '')}</p>
@@ -561,7 +558,8 @@
       <div class="atlas-people">
         ${participants.map(node => `<button class="atlas-person-chip" type="button" data-target="${node.id}">${node.type === 'place' ? iconMarkup(node.id) : `<img src="../assets/portrait-${node.id}-thumb.webp" alt="">`}<span>${esc(node.name)}</span></button>`).join('')}
       </div>
-      ${event.note ? `<p class="atlas-panel-note">${esc(event.note)}</p>` : ''}`;
+      ${event.note ? `<p class="atlas-panel-note">${esc(event.note)}</p>` : ''}
+      <footer class="atlas-panel-footer"><button class="atlas-back-link" type="button" data-back-timeline>← 返回时间线</button></footer>`;
 
     panel.querySelector('[data-back-timeline]').addEventListener('click', () => {
       select(null, true);
@@ -723,7 +721,7 @@
     if (window.ATLAS_FULL) return Promise.resolve(window.ATLAS_FULL);
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'generated/full.js?v=169';
+      script.src = 'generated/full.js?v=170';
       script.onload = () => window.ATLAS_FULL ? resolve(window.ATLAS_FULL) : reject(new Error('empty'));
       script.onerror = () => reject(new Error('load failed'));
       document.head.appendChild(script);

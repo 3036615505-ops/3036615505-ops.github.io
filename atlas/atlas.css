@@ -112,7 +112,6 @@
   background: var(--bg-warm); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 .atlas-panel-portrait img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center 26%; filter: saturate(.94) contrast(1.02); }
-.atlas-panel.has-back .atlas-panel-portrait { margin-top: 0; }
 .atlas-panel-portrait::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 44%, var(--bg-card) 100%); }
 .atlas-panel-seal {
   position: absolute; left: 16px; bottom: 11px; z-index: 2; padding: 4px 9px; border-radius: 999px;
@@ -368,6 +367,8 @@ body.atlas-modal-open { overflow: hidden; }
   font: 11px var(--sans); letter-spacing: .04em; cursor: pointer;
 }
 .atlas-back-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.atlas-panel-footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-light); }
+.atlas-panel-footer .atlas-back-link { margin: 0; }
 .atlas-event-kicker { margin: 0 0 6px; font-size: 10px; letter-spacing: .14em; color: var(--accent-text); }
 .atlas-event-title { margin: 0; font: 25px/1.35 "Noto Serif SC", "Songti SC", serif; font-weight: 600; }
 .atlas-event-place { margin: 6px 0 0; font-size: 11.5px; color: var(--text-muted); }
