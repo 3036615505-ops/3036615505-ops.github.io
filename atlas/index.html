@@ -13,12 +13,12 @@
   <meta property="og:image" content="https://zephyrw.site/assets/og-cover.jpg">
   <meta property="og:type" content="website">
   <link rel="manifest" href="../manifest.json">
-  <link rel="stylesheet" href="../css/style.css?v=170">
-  <link rel="stylesheet" href="atlas.css?v=170">
-  <script src="../js/theme.js?v=170"></script>
-  <script src="../js/native-bridge.js?v=170"></script>
-  <script src="../js/announce.js?v=170" defer></script>
-  <script src="../js/nav-feedback.js?v=170" defer></script>
+  <link rel="stylesheet" href="../css/style.css?v=171">
+  <link rel="stylesheet" href="atlas.css?v=171">
+  <script src="../js/theme.js?v=171"></script>
+  <script src="../js/native-bridge.js?v=171"></script>
+  <script src="../js/announce.js?v=171" defer></script>
+  <script src="../js/nav-feedback.js?v=171" defer></script>
 </head>
 <body class="tab-page-body atlas-body">
   <div class="atlas-page">
@@ -55,9 +55,6 @@
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"></circle><path d="M13 13l4 4"></path></svg>
           <input id="atlasSearch" type="search" placeholder="搜人物、地点、身份" autocomplete="off">
         </label>
-        <button class="atlas-tool-btn" type="button" data-zoom="in" aria-label="放大">+</button>
-        <button class="atlas-tool-btn" type="button" data-zoom="out" aria-label="缩小">−</button>
-        <button class="atlas-tool-btn" type="button" data-zoom="reset" aria-label="复位">⟲</button>
       </div>
     </section>
     <p class="atlas-mode-note" id="searchNote" aria-live="polite"></p>
@@ -71,6 +68,11 @@
         <div class="atlas-map-wrap" id="atlasMapWrap">
           <svg id="atlasMap" viewBox="0 0 1200 860" role="group" aria-label="临渊羡鱼人物与地点星图"></svg>
           <div class="atlas-map-hint">拖拽平移 · 滚轮缩放</div>
+          <div class="atlas-map-zoom" aria-label="缩放地图">
+            <button class="atlas-tool-btn" type="button" data-zoom="in" aria-label="放大">+</button>
+            <button class="atlas-tool-btn" type="button" data-zoom="out" aria-label="缩小">−</button>
+            <button class="atlas-tool-btn" type="button" data-zoom="reset" aria-label="复位">⟲</button>
+          </div>
         </div>
         <div class="atlas-legend" aria-label="图例">
           <span class="atlas-legend-item"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="6" fill="none" stroke="var(--bark)" stroke-width="1.2"/></svg>人物</span>
@@ -153,7 +155,7 @@
     </a>
   </nav>
 
-  <script src="generated/reader.js?v=170"></script>
-  <script src="atlas.js?v=170"></script>
+  <script src="generated/reader.js?v=171"></script>
+  <script src="atlas.js?v=171"></script>
 </body>
 </html>
