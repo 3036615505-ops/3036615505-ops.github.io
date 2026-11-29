@@ -22,6 +22,8 @@
     beicheng: ['M0 -13A13 13 0 1 1 0 13A13 13 0 1 1 0 -13', 'M0 -9L4 3L0 1L-4 3Z']
   };
 
+  const CANVAS = { width: 1200, height: 860, margin: 140 };
+
   const state = {
     mode: 'reader',
     payload: null,
@@ -515,8 +517,17 @@
     document.getElementById('searchNote').textContent = query ? (matches ? `找到 ${matches} 个节点` : '没有匹配的节点') : '';
   }
 
+  function clampView() {
+    const minX = CANVAS.width - CANVAS.margin - CANVAS.width * state.view.k;
+    const maxX = CANVAS.margin;
+    const minY = CANVAS.height - CANVAS.margin - CANVAS.height * state.view.k;
+    const maxY = CANVAS.margin;
+    state.view.x = clamp(state.view.x, Math.min(minX, maxX), Math.max(minX, maxX));
+    state.view.y = clamp(state.view.y, Math.min(minY, maxY), Math.max(minY, maxY));
+  }
   function applyView() {
     if (!viewport) return;
+    clampView();
     viewport.setAttribute('transform', `translate(${state.view.x.toFixed(2)} ${state.view.y.toFixed(2)}) scale(${state.view.k.toFixed(3)})`);
   }
   function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
@@ -562,7 +573,7 @@
     if (window.ATLAS_FULL) return Promise.resolve(window.ATLAS_FULL);
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'generated/full.js?v=160';
+      script.src = 'generated/full.js?v=161';
       script.onload = () => window.ATLAS_FULL ? resolve(window.ATLAS_FULL) : reject(new Error('empty'));
       script.onerror = () => reject(new Error('load failed'));
       document.head.appendChild(script);
