@@ -1,4 +1,4 @@
-# Service Worker 逐版变更记录（CACHE 名 linyuan-v16 → v115）
+# Service Worker 逐版变更记录（CACHE 名 linyuan-v16 → v116）
 
 > 从 `sw.js` 文件头搬出来的，2026-11-24 起不再写回 `sw.js`。
 > 原因：浏览器每次检查 SW 更新都要把整个 `sw.js` 重新下载一遍，180 行变更史
@@ -143,3 +143,7 @@ PRECACHE 补回 `/assets/portrait-shenruoqi-thumb.webp` —— v95 手写清单�
 每次都改了 `atlas/index.html` / `atlas/atlas.css` / `atlas/atlas.js` 或一个全站 HTML 引用；`bump-assets.mjs --write` 让全站 `?v=` +1，PRECACHE 中 HTML/CSS/JS 的字节随之变化，所以 `CACHE` 同步 +1。PRECACHE 条目数仍是 74，没有新增资源。
 
 `0fb7ad0`（人物文字同步工具与文档）只新增工具、改文档与 package 脚本，不触碰站点资源，**刻意不升版本**。
+
+## v116（2026-11-29 · 星图视觉精修 v2）：`?v=170→171`，PRECACHE 条目数未变
+
+改 `atlas/atlas.css`、`atlas/index.html`、`atlas/atlas.js`：手机压缩首屏、图例两行、缩放按钮移入地图、节点标签放大、详情面板收紧、时间线改轴；720–1280 平板双栏，横屏隐藏大标题并限制地图/面板高度。全站 `?v=` 统一升到 171，PRECACHE 里的 CSS/HTML 字节变化，CACHE 照例 +1；条目数仍为 74。
