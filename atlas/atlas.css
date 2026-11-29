@@ -71,7 +71,7 @@
 .atlas-map-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border-light); }
 .atlas-map-head b { font: 500 13px var(--sans); letter-spacing: .08em; color: var(--text); }
 .atlas-map-head span { font: 11px var(--sans); color: var(--text-muted); letter-spacing: .05em; }
-.atlas-map-wrap { position: relative; background: var(--bg-warm); overflow: hidden; }
+.atlas-map-wrap { position: relative; background: var(--bg-warm); overflow: hidden; touch-action: none; }
 .atlas-map-wrap::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
   background: radial-gradient(ellipse at 50% 46%, transparent 52%, color-mix(in srgb, var(--bark) 7%, transparent) 100%);

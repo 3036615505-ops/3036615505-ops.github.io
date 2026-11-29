@@ -562,7 +562,7 @@
     if (window.ATLAS_FULL) return Promise.resolve(window.ATLAS_FULL);
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'generated/full.js?v=159';
+      script.src = 'generated/full.js?v=160';
       script.onload = () => window.ATLAS_FULL ? resolve(window.ATLAS_FULL) : reject(new Error('empty'));
       script.onerror = () => reject(new Error('load failed'));
       document.head.appendChild(script);
@@ -626,32 +626,138 @@
       applyView();
     }, { passive: false });
 
-    let drag = null;
+    const pointers = new Map();
+    let pan = null;
+    let pinch = null;
+
+    function capture(id) {
+      try { svg.setPointerCapture(id); } catch (err) { /* 旧 WebView 忽略 */ }
+    }
+    function release(id) {
+      try { if (svg.hasPointerCapture(id)) svg.releasePointerCapture(id); } catch (err) { /* 忽略 */ }
+    }
+    function beginPinch() {
+      const points = [...pointers.values()].slice(0, 2);
+      if (points.length < 2) return;
+      const [a, b] = points;
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      if (!distance) return;
+      const mid = toSvgPoint({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
+      pinch = {
+        distance,
+        k: state.view.k,
+        x: state.view.x,
+        y: state.view.y,
+        mx: mid.x,
+        my: mid.y
+      };
+      pan = null;
+      state.moved = true;
+      svg.classList.remove('is-panning');
+      svg.classList.add('is-pinching');
+    }
+
     svg.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      pointers.set(event.pointerId, {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        onNode: Boolean(event.target.closest('.atlas-node'))
+      });
+
+      if (pointers.size >= 2) {
+        event.preventDefault();
+        [...pointers.keys()].forEach(capture);
+        beginPinch();
+        return;
+      }
+
       if (event.target.closest('.atlas-node')) return;
       const ctm = svg.getScreenCTM();
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, vx: state.view.x, vy: state.view.y, a: ctm.a, moved: false };
-      svg.setPointerCapture(event.pointerId);
+      if (!ctm) return;
+      pan = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        vx: state.view.x,
+        vy: state.view.y,
+        a: ctm.a,
+        moved: false
+      };
+      capture(event.pointerId);
       svg.classList.add('is-panning');
     });
+
     svg.addEventListener('pointermove', event => {
-      if (!drag || drag.id !== event.pointerId) return;
-      const dx = (event.clientX - drag.x) / drag.a;
-      const dy = (event.clientY - drag.y) / drag.a;
-      if (Math.hypot(dx * drag.a, dy * drag.a) > 3) drag.moved = true;
-      state.view.x = drag.vx + dx;
-      state.view.y = drag.vy + dy;
+      const pointer = pointers.get(event.pointerId);
+      if (!pointer) return;
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+
+      if (pointers.size >= 2) {
+        if (!pinch) beginPinch();
+        if (!pinch) return;
+        const [a, b] = [...pointers.values()].slice(0, 2);
+        const distance = Math.hypot(a.x - b.x, a.y - b.y);
+        if (!distance) return;
+        const mid = toSvgPoint({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
+        const next = clamp(pinch.k * (distance / pinch.distance), 0.55, 2.8);
+        const ratio = next / pinch.k;
+        state.view.x = mid.x - (pinch.mx - pinch.x) * ratio;
+        state.view.y = mid.y - (pinch.my - pinch.y) * ratio;
+        state.view.k = next;
+        state.moved = true;
+        applyView();
+        return;
+      }
+
+      if (!pan || pan.id !== event.pointerId) return;
+      const dx = (event.clientX - pan.x) / pan.a;
+      const dy = (event.clientY - pan.y) / pan.a;
+      if (Math.hypot(dx * pan.a, dy * pan.a) > 3) pan.moved = true;
+      state.view.x = pan.vx + dx;
+      state.view.y = pan.vy + dy;
       applyView();
     });
-    function endDrag(event) {
-      if (!drag) return;
-      state.moved = drag.moved;
-      drag = null;
-      svg.classList.remove('is-panning');
-      if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
+
+    function endPointer(event) {
+      const pointer = pointers.get(event.pointerId);
+      if (pan && pan.id === event.pointerId) {
+        state.moved = pan.moved;
+        pan = null;
+        svg.classList.remove('is-panning');
+      }
+      pointers.delete(event.pointerId);
+      release(event.pointerId);
+
+      if (pointers.size < 2) {
+        pinch = null;
+        svg.classList.remove('is-pinching');
+      }
+      if (pointers.size === 1 && !pan) {
+        const [id, remaining] = [...pointers.entries()][0];
+        if (!remaining.onNode) {
+          const ctm = svg.getScreenCTM();
+          if (ctm) {
+            pan = { id, x: remaining.x, y: remaining.y, vx: state.view.x, vy: state.view.y, a: ctm.a, moved: false };
+            capture(id);
+            svg.classList.add('is-panning');
+          }
+        }
+      }
+      if (pointers.size === 0) {
+        svg.classList.remove('is-panning', 'is-pinching');
+        pinch = null;
+        pan = null;
+      }
     }
-    svg.addEventListener('pointerup', endDrag);
-    svg.addEventListener('pointercancel', endDrag);
+
+    svg.addEventListener('pointerup', endPointer);
+    svg.addEventListener('pointercancel', endPointer);
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(type => {
+      svg.addEventListener(type, event => event.preventDefault(), { passive: false });
+    });
     svg.addEventListener('click', event => {
       if (state.moved) { state.moved = false; return; }
       if (!event.target.closest('.atlas-node')) select(null);
