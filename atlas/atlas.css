@@ -361,3 +361,6 @@ body.atlas-modal-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .atlas-modal-backdrop, .atlas-modal-card { animation: none; }
 }
+
+/* 星图页保留全站底部导航 */
+.atlas-body.tab-page-body .atlas-page { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
