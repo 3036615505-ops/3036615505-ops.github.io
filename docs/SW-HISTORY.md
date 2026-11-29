@@ -1,4 +1,4 @@
-# Service Worker 逐版变更记录（CACHE 名 linyuan-v16 → v116）
+# Service Worker 逐版变更记录（CACHE 名 linyuan-v16 → v117）
 
 > 从 `sw.js` 文件头搬出来的，2026-11-24 起不再写回 `sw.js`。
 > 原因：浏览器每次检查 SW 更新都要把整个 `sw.js` 重新下载一遍，180 行变更史
@@ -147,3 +147,7 @@ PRECACHE 补回 `/assets/portrait-shenruoqi-thumb.webp` —— v95 手写清单�
 ## v116（2026-11-29 · 星图视觉精修 v2）：`?v=170→171`，PRECACHE 条目数未变
 
 改 `atlas/atlas.css`、`atlas/index.html`、`atlas/atlas.js`：手机压缩首屏、图例两行、缩放按钮移入地图、节点标签放大、详情面板收紧、时间线改轴；720–1280 平板双栏，横屏隐藏大标题并限制地图/面板高度。全站 `?v=` 统一升到 171，PRECACHE 里的 CSS/HTML 字节变化，CACHE 照例 +1；条目数仍为 74。
+
+## v117（2026-11-29 · 星图面板立绘渐进加载）：`?v=171→172`，PRECACHE 条目数未变
+
+`renderPanel` 先加载 3–4KB 的 `-thumb.webp`，再用 `new Image()` 预载 1024 母版，onload 后替换。避免移动网络慢时详情面板顶部空白。改 `atlas/atlas.js`，全站 `?v=` 升 172，CACHE +1；条目数仍为 74。

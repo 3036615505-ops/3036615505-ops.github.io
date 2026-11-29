@@ -482,7 +482,7 @@
 
     const header = node.type === 'place'
       ? `<div class="atlas-panel-portrait atlas-panel-portrait--place">${iconMarkup(node.id)}</div>`
-      : `<div class="atlas-panel-portrait"><img src="../assets/portrait-${node.id}-1024.webp" alt="${esc(node.name)}立绘"><span class="atlas-panel-seal">${esc(groupName(node.group))}</span></div>`;
+      : `<div class="atlas-panel-portrait"><img src="../assets/portrait-${node.id}-thumb.webp" data-full="../assets/portrait-${node.id}-1024.webp" alt="${esc(node.name)}立绘"><span class="atlas-panel-seal">${esc(groupName(node.group))}</span></div>`;
 
     panel.innerHTML = `
       ${header}
@@ -522,6 +522,13 @@
         ? '完整视图包含未发布内容。'
         : `只显示第 ${state.publishedThrough} 章前的内容；完整视图里还有后续关系。`}</p>
       ${returnEvent ? `<footer class="atlas-panel-footer"><button class="atlas-back-link" type="button" data-back-event="${returnEvent.id}">← 返回「${esc(returnEvent.title)}」</button></footer>` : ''}`;
+
+    panel.querySelectorAll('img[data-full]').forEach(img => {
+      const full = new Image();
+      full.decoding = 'async';
+      full.onload = () => { img.src = full.src; };
+      full.src = img.dataset.full;
+    });
 
     panel.querySelectorAll('[data-target]').forEach(button => {
       button.addEventListener('click', () => select(button.dataset.target));
