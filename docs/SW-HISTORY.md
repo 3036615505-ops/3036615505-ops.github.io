@@ -1,4 +1,4 @@
-# Service Worker 逐版变更记录（CACHE 名 linyuan-v16 → v99）
+# Service Worker 逐版变更记录（CACHE 名 linyuan-v16 → v115）
 
 > 从 `sw.js` 文件头搬出来的，2026-11-24 起不再写回 `sw.js`。
 > 原因：浏览器每次检查 SW 更新都要把整个 `sw.js` 重新下载一遍，180 行变更史
@@ -135,3 +135,11 @@ PRECACHE 补回 `/assets/portrait-shenruoqi-thumb.webp` —— v95 手写清单�
 ## v102（2026-11-25 · 自由选句修复：覆盖层穿透 + 关系统长按菜单）
 
 真机反馈两件事：除了中间偏下一小段，其余位置长按选不了词；选中后系统「复制/全选」菜单和我们的工具条一起出现。根因是 `#readerTapArea` 的三个透明按钮只盖 `0–18vh / 30–65vh / 82–100vh` 三段，中间两条缝能长按、其余位置触摸被按钮吃掉。现在覆盖层整体 `pointer-events: none`，翻页与「显示工具栏」改由 `document` 的 `click` 按 `clientY` 分区判断；原先「转发 click」的 `elementUnder`/`interactiveUnder`/`press` 一并删除，链接与按钮直接可点。`contextmenu` 在 `.chapter-content` 内 `preventDefault()`，iOS 侧加 `-webkit-touch-callout: none`，长按只出摘句工具条。改了 `style.css` / `reader.ui.js` / 33 个 HTML 的引用（`?v=` 157），PRECACHE 字节变了，照例 +1。
+
+## v103–v115（2026-11-29 · 星图子产品上线）：`?v=159→170`，PRECACHE 条目数未变
+
+这一天发版全部围绕 `/atlas/` 与本地工作台：去掉默认页说明文字与右侧默认卡片（`?v=159`）、修移动端双指捏合（`160`）、限制画布平移边界（`161`）、索引点击定位详情（`162`）、自定义剧透弹窗（`163`）、去掉索引数量文案（`164`）、导航换「星图」与人物页入口（`165`）、星图页恢复底部四 tab（`166`）、图例移出地图触控层与时间线事件详情（`167`）、事件隐藏证据（`168`）、地点 chip 与返回键位置（`169`）、返回键统一到卡片底部（`170`）。
+
+每次都改了 `atlas/index.html` / `atlas/atlas.css` / `atlas/atlas.js` 或一个全站 HTML 引用；`bump-assets.mjs --write` 让全站 `?v=` +1，PRECACHE 中 HTML/CSS/JS 的字节随之变化，所以 `CACHE` 同步 +1。PRECACHE 条目数仍是 74，没有新增资源。
+
+`0fb7ad0`（人物文字同步工具与文档）只新增工具、改文档与 package 脚本，不触碰站点资源，**刻意不升版本**。

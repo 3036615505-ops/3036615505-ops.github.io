@@ -38,6 +38,16 @@ js/theme.js             主题 + Service Worker 注册
 js/native-bridge.js     App 壳的桥接补丁（放在站点侧，改桥不用发 App 版本；详见 app/）
 js/types.d.ts           共享类型声明（只给 JSDoc / 编辑器用，不产出代码）
 
+星图（站点子产品 /atlas/，不是章节阅读链路）
+atlas/data/*.json       人物文字覆盖、地点、关系、时间线、伏笔、可见性、坐标
+atlas/schema.json       数据结构的机器契约
+atlas/build.mjs         校验并生成 atlas/generated/*（不手改产物）
+atlas/query.mjs         AI / 作者共用的只读查询入口（支持 --json）
+atlas/prompts/          写稿前检查、改稿冲突扫描、灵感提示词
+atlas/index.html        读者页（默认按已发布章节过滤，完整视图需确认剧透）
+atlas/atlas.js          交互：搜索/缩放/捏合/拖拽/事件面板/人物面板/历史返回
+atlas/AGENTS.md         星图数据层的规则与命令
+
 样式与资源
 css/style.css           全站样式（浅色 / 深色两套令牌都在 :root 与 [data-theme="dark"]）
 assets/                 立绘 18 张 + 楷体子集 + 封面/背景图（都由脚本产出，见下文两节）
@@ -54,6 +64,7 @@ app/                    安装包与 version.json（SW 不拦截，直连网络�
 
 工具链（不参与页面运行）
 tools/                  校验与生成脚本（`npm run` 是它们的一张索引）
+tools/apply-character-text.mjs  工作台人物文字补丁 → 人物页源数据与页面
 new-chapter.js          加新章节（写 manuscript/ + 生成章节页）
 .githooks/pre-push      发版前九项校验（每个 clone 需启用一次，见下）
 .github/workflows/      CI：每次 push 跑十项静态校验 + 端到端
@@ -62,6 +73,18 @@ jsconfig.json           类型检查配置（npx -y -p typescript tsc -p jsconfi
 .editorconfig           缩进 / 换行（管键盘那侧）；.gitattributes 管仓库那侧
 .gitignore
 ```
+
+## 星图与本地工作台
+
+星图是设定层，改它不影响章节阅读。常用命令：
+
+```bash
+node atlas/build.mjs                    # 校验并生成星图数据
+node atlas/query.mjs context 林纾 --json # 给 AI 的上下文包
+node tools/apply-character-text.mjs --write --gen  # 工作台人物文字 → 人物页
+```
+
+本地工作台不在仓库里，位置是 `~/linyuan-atlas-studio/`，双击桌面「临渊星图.app」打开。它改的是 `~/linyuan-live/atlas/data/*`，保存自动跑 `atlas/build.mjs`；顶栏「提交并推送」只推这个仓库。详细规则看 `atlas/AGENTS.md` 与 `HANDOVER.md` 的星图章节。
 
 ## 发版前必须做的一件事：升 `?v=`
 

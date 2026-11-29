@@ -1,6 +1,6 @@
 # 交接说明（下次动工先读这份）
 
-> 最后更新：2026-11-24 · 对应 HEAD 用 `git log -1` 查
+> 最后更新：2026-11-29 · 对应 HEAD `0fb7ad0`（星图 / 工作台章节本次补写）
 > 写给「几天后回来、已经忘了细节的自己」。README 讲**怎么改**，这份讲**现在是什么状态、哪里埋着坑**。
 >
 > **按日期追加的改动记录不在这份文件里**，在 `docs/CHANGELOG.md`。
@@ -27,6 +27,33 @@
 | 字体 | 黑体/系统/楷体 + **导入自己的字体**（FontFace + IndexedDB，reader.ui.js `installUserFont`，详见 `app/FONT-BRIDGE.md`）。楷体子集 = **GB2312 一级常用字 3755 + 已用字 + ASCII + 标点 = 3924 字 / 900.6KB（主片 342.5 + 兜底片 558.1）**（`tools/make-kai-subset.py` 生成；**不在 SW 预缓存**，选楷体才懒加载；URL 里的 `?f=` 是字体缓存键，换字体必须 +1；要瘦身用 `--minimal` 回到「仅已用字」约 205KB）。两套自托管字体（站酷小薇、楷体子集）的 OFL 许可原文在 `assets/fonts/OFL-*.txt`。原始 `linyuan-kai.ttf`（1.73MB）已移出仓库，母版在仓库外 `_source-assets/assets/fonts/`。系统字体在 WebView 里拿不到 ROM 主题字体，这是 ROM 限制不是 bug |
 | Android 壳 | v2.0.4 / versionCode 25（`app/version.json` 是唯一事实源，`node tools/check-apk.mjs` 守卫；v2.0.x 这几次发版的说明本文档没有记录，看提交历史。v1.9.3 及更早：v1.8.5 文件选择桥 →「导入自己的字体」在 App 里可用；v1.8.6 修更新包下载卡死；v1.8.7 修系统返回键直接退出；**v1.9.0 = A 档收官，壳进入封版状态**：桥接补丁下沉到站点 `js/native-bridge.js`（以后改桥不用发版）、原生分享桥、闪屏叠层淡出、onResume 补更新检查、锁竖屏。详见 `app/BACK-HANDLING.md`） |
 | 校验 | 本地 pre-push 9 项 · CI 2 个 job（静态 10 步 + 端到端）· 端到端 206 项 |
+
+## 星图与本地工作台（2026-11-29 起）
+
+这是站点的一个**独立子产品**，不是读者阅读链路的一部分。目标是把人物、地点、关系、时间线、伏笔做成一份作者与 AI 共用的机器可读事实层，同时给读者一个可防剧透的星图页面。
+
+| 内容 | 位置 | 状态 |
+|---|---|---|
+| 数据层 | `atlas/data/*.json` + `atlas/schema.json` | 一手维护；人物文本另有覆盖层 |
+| 生成物 | `atlas/generated/*` | `node atlas/build.mjs` 产出，不手改 |
+| 读者页 | `atlas/index.html` + `atlas/atlas.css` + `atlas/atlas.js` | 站点子页 `/atlas/`，默认只显示已发布章节内容 |
+| AI 查询 | `atlas/query.mjs` + `atlas/prompts/*.md` | `context` 命令一次给全量上下文，证据/冲突只给 AI |
+| 本地工作台 | `~/linyuan-atlas-studio/`（**仓库外**） | 原生 macOS 窗口 App，双击桌面「临渊星图.app」打开 |
+| 推送入口 | 工作台顶栏「提交并推送」 | 只推 `~/linyuan-live`；PAT 存 macOS 钥匙串 |
+
+**数据流**：
+
+```
+飞书人物设定 → js/characters-data.js → content/characters.json ┐
+atlas/data/*.json                                              ├→ atlas/build.mjs → atlas/generated/* → /atlas/
+atlas/data/character-text.json（工作台人物文字补丁）           ┘
+```
+
+`character-text.json` 只覆盖星图/读者页。要让小说人物页也跟着改，必须在工作台点「同步到人物页」，它执行 `node tools/apply-character-text.mjs --write --gen`，把补丁写回 `js/characters-data.js` 并重新生成同学录与 18 个详细页。**飞书下次 `sync-characters` 会覆盖这一层；补丁文件保留，可再次同步。**
+
+读者页行为：默认按已发布章节过滤；完整视图经自定义剧透确认；人物面板可跳人物详情；事件面板显示地点/参与者、不再展示证据；返回操作放在面板底部；单指拖拽、双指捏合、滚轮缩放、画布边界钳制都已实现。图例在地图下方常驻，不挡移动端下滑。
+
+**仍未做**：星图交互没有进入仓库内的 e2e；工作台本身不在 git；没有真机 iPhone/iPad 验收；AI 查询仍是 CLI，没有 MCP/HTTP 封装。
 
 ## 常用命令
 
@@ -120,6 +147,8 @@ reader.dom.js     DOM 工具 el()/html()/escapeHtml（谁都能用）
 - 目录别用域名命名（`3036615505-ops.github.io` 看着像发布源，其实只是一份副本）。
 
 ### 开工 / 收工（两台一样）
+
+工作台顶栏「提交并推送」等价于下面 `git add -A && git commit && git push origin main`，只在 `~/linyuan-live` 执行；它不会推 `~/linyuan-atlas-studio`，也不会替你写提交说明。首次使用要把 GitHub classic PAT 存进 macOS 钥匙串（`atlas-github-token`），不通则回到手工命令。
 
 ```bash
 # 开工
@@ -272,6 +301,7 @@ node tools/make-characters.mjs
 默认 **dry-run**（打印「谁新增 / 谁删除 / 哪个字段 旧 → 新」），`--write` 才落盘，
 `--write --gen` 落盘后自动接 `make-characters.mjs`。
 
+- 星图工作台的人物文字覆盖层是 `atlas/data/character-text.json`；点「同步到人物页」会用 `tools/apply-character-text.mjs --write --gen` 把补丁写回本文件并生成页面。飞书同步会把这些文字冲掉，但补丁保留，可再次同步。
 - 它按 **slug merge**：`portrait`（立绘文件名）与 `initial`（占位字）**不在文档里**，
   从现有数据原样保留；新增人物没有立绘时 portrait 留空（生成器用 initial 占位，
   initial 取姓名首字）。
@@ -642,6 +672,11 @@ serif——观感一致，不是 bug。（18 人全部有立绘后，占位字�
 | 章节块回收（超出 ±3 块就移除并留占位高度） | 章节数 > 20 时 | 现在一次最多接 7 块，没有内存/滚动压力；提前做只会引入新的位置漂移 |
 | 「继续阅读」改按时间取（记 `reader-last = {id, at}`） | 章节多了、读者开始跳读时 | 现在按章节顺序取最后一个有痕迹的章，读者跳回去重读旧章时卡片仍停在后面的章。要改就得在 `saveProgress` 每次落盘时多写一条，并且老数据要回退到扫描，收益还不明显 |
 | 催更数据回传（真正统计「多少人催过」）| 只有确实想统计时 | 本机次数 + Abacus 总数已经能表达「有人在催」，但 Abacus 是装饰性计数（知道 key 就能改），不能当数据。真要统计就得换成能写库的端点 |
+| 星图交互进入仓库 e2e | 下次改星图交互前 | 目前捏合、时间线事件面板、返回历史、图例下滑靠临时 WKWebView 脚本验证，没进 `tools/e2e.mjs`。全套 206 项断言测的是阅读器，不覆盖 `/atlas/`；改星图交互时要靠手工复验，容易回退 |
+| 星图真机 iPhone/iPad 验收 | 有真机时 | 设备预览是 iframe + 合成 PointerEvent，只能测 CSS 视口和代码路径；iOS Safari 的 pinch、惯性滚动、系统返回手势测不到 |
+| AI 查询封装成 MCP / HTTP | 想让 agent 不敲命令时 | `atlas/query.mjs context --json` 已够用，再加一层是为了接入对话式工作流；先不做，避免为「可能有用」多维护一个服务进程 |
+| 本地工作台代码纳入 git | 工作台需要换机器/多人协作时 | 现在在 `~/linyuan-atlas-studio/`，不在仓库；好处是本地工具不进站点发版，代价是没有版本历史和自动备份 |
+
 | TTS 听书 | 已决定不做 | WebView 里 `speechSynthesis` 在国产 ROM 上不稳；走原生桥要发 APK，而读者是来看字的 |
 
 ## 当前验证状态
