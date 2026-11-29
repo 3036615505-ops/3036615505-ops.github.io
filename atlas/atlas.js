@@ -345,6 +345,15 @@
     });
   }
 
+  function revealPanel() {
+    if (!state.selected || panel.hidden) return;
+    const rect = panel.getBoundingClientRect();
+    const topVisible = rect.top >= 0 && rect.top < window.innerHeight * 0.65;
+    if (!topVisible) {
+      window.scrollTo({ top: Math.max(0, window.scrollY + rect.top - 12), behavior: 'smooth' });
+    }
+  }
+
   function select(id, push) {
     state.selected = id && nodeById[id] ? id : null;
     applyFocus();
@@ -354,6 +363,7 @@
       const suffix = state.selected ? `#${state.selected}` : '';
       try { history.replaceState(null, '', location.pathname + location.search + suffix); } catch (err) { /* file:// */ }
     }
+    if (state.selected) revealPanel();
   }
 
   function renderPanel(id) {
@@ -573,7 +583,7 @@
     if (window.ATLAS_FULL) return Promise.resolve(window.ATLAS_FULL);
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'generated/full.js?v=161';
+      script.src = 'generated/full.js?v=162';
       script.onload = () => window.ATLAS_FULL ? resolve(window.ATLAS_FULL) : reject(new Error('empty'));
       script.onerror = () => reject(new Error('load failed'));
       document.head.appendChild(script);
