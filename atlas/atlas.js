@@ -522,10 +522,9 @@
     const wrap = document.getElementById('atlasIndex');
     const groups = Object.entries(state.payload?.groups || {})
       .sort((a, b) => (a[1].order || 99) - (b[1].order || 99));
-    const counts = state.payload?.counts || {};
     document.getElementById('indexNote').textContent = state.mode === 'full'
-      ? `完整视图 · ${counts.entities || NODES.length} 个实体`
-      : `已发布至第 ${state.publishedThrough} 章 · ${counts.entities || NODES.length} 个实体`;
+      ? '完整视图'
+      : `已发布至第 ${state.publishedThrough} 章`;
 
     wrap.innerHTML = groups.map(([groupId, group]) => {
       const members = NODES.filter(node => node.group === groupId);
@@ -639,7 +638,7 @@
     if (window.ATLAS_FULL) return Promise.resolve(window.ATLAS_FULL);
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'generated/full.js?v=163';
+      script.src = 'generated/full.js?v=164';
       script.onload = () => window.ATLAS_FULL ? resolve(window.ATLAS_FULL) : reject(new Error('empty'));
       script.onerror = () => reject(new Error('load failed'));
       document.head.appendChild(script);
