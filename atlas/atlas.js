@@ -479,6 +479,7 @@
     const events = state.events.filter(event => event.participants.includes(id)).slice(0, 5);
     const foreshadowing = state.foreshadowing.filter(item => (item.owner || []).includes(id));
     const returnEvent = state.returnEvent ? state.events.find(item => item.id === state.returnEvent) : null;
+    panel.classList.toggle('has-back', Boolean(returnEvent));
 
     const header = node.type === 'place'
       ? `<div class="atlas-panel-portrait atlas-panel-portrait--place">${iconMarkup(node.id)}</div>`
@@ -501,7 +502,7 @@
           <span class="atlas-detail-entry-arrow" aria-hidden="true">→</span>
         </a>` : `<p class="atlas-panel-summary">${esc(node.summary)}</p>`}
       <div class="atlas-panel-sep"></div>
-      <p class="atlas-panel-label">一度关系 · ${relations.length}</p>
+      <p class="atlas-panel-label">人物关系 · ${relations.length}</p>
       <ul class="atlas-rel-list">
         ${relations.map(relation => `
           <li><button type="button" data-target="${relation.other}">
@@ -537,15 +538,24 @@
   function renderEventPanel(event) {
     panel.hidden = false;
     document.querySelector('.atlas-stage')?.classList.remove('is-empty');
+    panel.classList.remove('has-back');
     const participants = event.participants.map(id => nodeById[id]).filter(Boolean);
+    const placeNode = event.place ? nodeById[event.place] : null;
+    const placeLabel = placeNode?.name || event.placeText || '';
     const date = formatDate(event.date);
     const time = TIME_LABEL[event.timeOfDay] || event.timeOfDay || '';
+    const placeIcon = placeNode ? iconMarkup(placeNode.id) : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>`;
+    const placeChip = placeLabel
+      ? (placeNode
+        ? `<button class="atlas-person-chip" type="button" data-target="${placeNode.id}">${placeIcon}<span>${esc(placeLabel)}</span></button>`
+        : `<span class="atlas-person-chip is-static">${placeIcon}<span>${esc(placeLabel)}</span></span>`)
+      : '';
     panel.innerHTML = `
       <button class="atlas-back-link" type="button" data-back-timeline>← 返回时间线</button>
       <p class="atlas-event-kicker">第 ${event.chapter} 章 · ${esc(date)}${time ? ' · ' + esc(time) : ''}</p>
       <h2 class="atlas-event-title">${esc(event.title)}</h2>
-      <p class="atlas-event-place">${esc(placeName(event))}</p>
       <p class="atlas-panel-summary">${esc(event.summary || '')}</p>
+      ${placeChip ? `<div class="atlas-panel-sep"></div><p class="atlas-panel-label">地点</p><div class="atlas-people">${placeChip}</div>` : ''}
       <div class="atlas-panel-sep"></div>
       <p class="atlas-panel-label">参与者 · ${participants.length}</p>
       <div class="atlas-people">
@@ -713,7 +723,7 @@
     if (window.ATLAS_FULL) return Promise.resolve(window.ATLAS_FULL);
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'generated/full.js?v=168';
+      script.src = 'generated/full.js?v=169';
       script.onload = () => window.ATLAS_FULL ? resolve(window.ATLAS_FULL) : reject(new Error('empty'));
       script.onerror = () => reject(new Error('load failed'));
       document.head.appendChild(script);
