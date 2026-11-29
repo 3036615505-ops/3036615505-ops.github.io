@@ -452,8 +452,15 @@
       <h2>${esc(node.name)}</h2>
       <p class="atlas-panel-role">${esc(node.role)}</p>
       ${state.mode === 'full' && node.quote ? `<blockquote>${esc(node.quote)}</blockquote>` : ''}
-      <p class="atlas-panel-summary">${esc(node.summary)}</p>
-      ${state.mode === 'full' && node.bio.length ? `<p class="atlas-panel-bio">${esc(node.bio[0])}</p>` : ''}
+      ${node.type === 'character' ? `
+        <a class="atlas-detail-entry" href="../novel/character-${node.id}.html">
+          <span class="atlas-detail-entry-copy">
+            <span class="atlas-detail-entry-kicker">人物详情</span>
+            <span class="atlas-detail-entry-title">查看完整人物页</span>
+            <span class="atlas-detail-entry-desc">生日、台词与小传</span>
+          </span>
+          <span class="atlas-detail-entry-arrow" aria-hidden="true">→</span>
+        </a>` : `<p class="atlas-panel-summary">${esc(node.summary)}</p>`}
       <div class="atlas-panel-sep"></div>
       <p class="atlas-panel-label">一度关系 · ${relations.length}</p>
       <ul class="atlas-rel-list">
@@ -638,7 +645,7 @@
     if (window.ATLAS_FULL) return Promise.resolve(window.ATLAS_FULL);
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'generated/full.js?v=164';
+      script.src = 'generated/full.js?v=165';
       script.onload = () => window.ATLAS_FULL ? resolve(window.ATLAS_FULL) : reject(new Error('empty'));
       script.onerror = () => reject(new Error('load failed'));
       document.head.appendChild(script);

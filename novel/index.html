@@ -25,13 +25,13 @@
     "author": { "@type": "Person", "name": "叶南衡" }
   }
   </script>
-  <link rel="stylesheet" href="../css/style.css?v=164">
-  <script src="../js/theme.js?v=164"></script>
-  <script src="../js/native-bridge.js?v=164"></script>
+  <link rel="stylesheet" href="../css/style.css?v=165">
+  <script src="../js/theme.js?v=165"></script>
+  <script src="../js/native-bridge.js?v=165"></script>
   <!-- 站内「新章节更新了」横幅（取 announce.json 与 localStorage 比对，每会话一次）。 -->
-  <script src="../js/announce.js?v=164" defer></script>
+  <script src="../js/announce.js?v=165" defer></script>
   <!-- 点击即反馈：按下就在顶部点亮一条细线，盖住「跳转前的空窗期」。 -->
-  <script src="../js/nav-feedback.js?v=164" defer></script>
+  <script src="../js/nav-feedback.js?v=165" defer></script>
 </head>
 <body class="tab-page-body">
   <div class="phone-frame">
@@ -67,6 +67,11 @@
       <span class="detail-link-kicker">星图</span>
       <span class="detail-link-title">看关系的形状</span>
       <span class="detail-link-desc">人物、地点与它们之间的线；默认只显示已读到的地方。</span>
+    </a>
+    <a href="../quotes.html" class="detail-link-card" style="margin-top:10px">
+      <span class="detail-link-kicker">剪贴本</span>
+      <span class="detail-link-title">把喜欢的句子留下</span>
+      <span class="detail-link-desc">读过的段落、想记住的话，都在这里。</span>
     </a>
   </div>
 
@@ -137,9 +142,9 @@
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
       <span>人物</span>
     </a>
-    <a class="tab-item" href="../quotes.html">
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 7H5a1 1 0 00-1 1v4a1 1 0 001 1h3v4l4-4V8a1 1 0 00-1-1H8z"/><path d="M19 7h-3a1 1 0 00-1 1v4a1 1 0 001 1h3v4l4-4V8a1 1 0 00-1-1h-3z" transform="translate(-3 0)"/></svg>
-      <span>剪贴本</span>
+    <a class="tab-item" href="../atlas/">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="19" cy="15" r="2"/><path d="M7.6 15.9 10.7 8.2M13.7 7.2 17.5 13.4M8 17.2 17 15.3"/></svg>
+      <span>星图</span>
     </a>
   </nav>
 
@@ -147,7 +152,7 @@
        弱网下 chapters.js 没回来之前整页白屏（书架页首屏可感知卡顿）。
        放在这里首屏骨架先画出来；但必须保持在下面依赖 CHAPTERS 的内联脚本之前
        （经典脚本按文档顺序执行，内联脚本是同步 IIFE，等不到任何异步回调）。 -->
-  <script src="../js/chapters.js?v=164"></script>
+  <script src="../js/chapters.js?v=165"></script>
 
   <script>
   (function() {
