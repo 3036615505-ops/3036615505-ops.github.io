@@ -19,6 +19,14 @@
 
 人物数据的上游链路是：飞书文档 → `js/characters-data.js` → `content/characters.json`。atlas 读取最后一层，避免把人物小传复制成第三份。
 
+如果工作台改了人物文字，先落在 `atlas/data/character-text.json`，再执行：
+
+```bash
+node tools/apply-character-text.mjs --write --gen
+```
+
+才会写入 `js/characters-data.js` 并重新生成人物页。飞书下次 `sync-characters` 会覆盖这些改动；补丁文件保留，可再次同步。
+
 ## 命令
 
 ```bash
