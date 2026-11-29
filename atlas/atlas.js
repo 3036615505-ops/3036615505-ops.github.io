@@ -551,7 +551,6 @@
       <div class="atlas-people">
         ${participants.map(node => `<button class="atlas-person-chip" type="button" data-target="${node.id}">${node.type === 'place' ? iconMarkup(node.id) : `<img src="../assets/portrait-${node.id}-thumb.webp" alt="">`}<span>${esc(node.name)}</span></button>`).join('')}
       </div>
-      ${event.evidence?.length ? `<div class="atlas-panel-sep"></div><p class="atlas-panel-label">证据</p><p class="atlas-panel-note">${event.evidence.map(esc).join('；')}</p>` : ''}
       ${event.note ? `<p class="atlas-panel-note">${esc(event.note)}</p>` : ''}`;
 
     panel.querySelector('[data-back-timeline]').addEventListener('click', () => {
@@ -714,7 +713,7 @@
     if (window.ATLAS_FULL) return Promise.resolve(window.ATLAS_FULL);
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'generated/full.js?v=167';
+      script.src = 'generated/full.js?v=168';
       script.onload = () => window.ATLAS_FULL ? resolve(window.ATLAS_FULL) : reject(new Error('empty'));
       script.onerror = () => reject(new Error('load failed'));
       document.head.appendChild(script);
