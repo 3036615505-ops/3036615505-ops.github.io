@@ -924,7 +924,7 @@
       if (!event.target.closest('.atlas-node')) select(null);
     });
 
-    const syncCompact = () => mapWrap.classList.toggle('is-compact', mapWrap.clientWidth < 620);
+    const syncCompact = () => mapWrap.classList.toggle('is-compact', mapWrap.clientWidth < 520);
     if ('ResizeObserver' in window) new ResizeObserver(syncCompact).observe(mapWrap);
     else window.addEventListener('resize', syncCompact);
     syncCompact();
