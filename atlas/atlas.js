@@ -366,6 +366,62 @@
     if (state.selected) revealPanel();
   }
 
+  let spoilerResolve = null;
+  let spoilerReturnFocus = null;
+
+  function openSpoilerModal() {
+    const modal = document.getElementById('spoilerModal');
+    if (!modal) return Promise.resolve(true);
+    document.getElementById('spoilerChapter').textContent = `已发布至第 ${state.publishedThrough} 章`;
+    spoilerReturnFocus = document.activeElement;
+    modal.hidden = false;
+    document.body.classList.add('atlas-modal-open');
+    const first = modal.querySelector('button[data-close]');
+    if (first) setTimeout(() => first.focus(), 30);
+    return new Promise(resolve => { spoilerResolve = resolve; });
+  }
+
+  function closeSpoilerModal(value) {
+    const modal = document.getElementById('spoilerModal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    document.body.classList.remove('atlas-modal-open');
+    const resolve = spoilerResolve;
+    spoilerResolve = null;
+    if (spoilerReturnFocus && typeof spoilerReturnFocus.focus === 'function') spoilerReturnFocus.focus();
+    spoilerReturnFocus = null;
+    if (resolve) resolve(value);
+  }
+
+  function bindSpoilerModal() {
+    const modal = document.getElementById('spoilerModal');
+    if (!modal) return;
+    modal.querySelectorAll('[data-close]').forEach(button => {
+      button.addEventListener('click', () => closeSpoilerModal(false));
+    });
+    document.getElementById('spoilerConfirm')?.addEventListener('click', () => closeSpoilerModal(true));
+    modal.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeSpoilerModal(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusables = [...modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+        .filter(element => !element.disabled);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+  }
+
   function renderPanel(id) {
     const stage = document.querySelector('.atlas-stage');
     if (!id) {
@@ -583,7 +639,7 @@
     if (window.ATLAS_FULL) return Promise.resolve(window.ATLAS_FULL);
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'generated/full.js?v=162';
+      script.src = 'generated/full.js?v=163';
       script.onload = () => window.ATLAS_FULL ? resolve(window.ATLAS_FULL) : reject(new Error('empty'));
       script.onerror = () => reject(new Error('load failed'));
       document.head.appendChild(script);
@@ -591,6 +647,8 @@
   }
 
   function bindInteractions() {
+    bindSpoilerModal();
+
     document.getElementById('atlasChips').addEventListener('click', event => {
       const button = event.target.closest('[data-group]');
       if (!button) return;
@@ -614,14 +672,14 @@
       });
     });
 
-    document.getElementById('modeToggle').addEventListener('click', () => {
+    document.getElementById('modeToggle').addEventListener('click', async () => {
       if (state.fullLoading) return;
       if (state.mode === 'full') {
         setPayload(window.ATLAS_READER, false);
         renderAll();
         return;
       }
-      if (!window.confirm('完整星图会显示尚未发布的人物、关系与伏笔，可能包含剧透。继续？')) return;
+      if (!(await openSpoilerModal())) return;
       state.fullLoading = true;
       updateModeUI();
       loadFull().then(payload => {

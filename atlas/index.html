@@ -13,12 +13,12 @@
   <meta property="og:image" content="https://zephyrw.site/assets/og-cover.jpg">
   <meta property="og:type" content="website">
   <link rel="manifest" href="../manifest.json">
-  <link rel="stylesheet" href="../css/style.css?v=162">
-  <link rel="stylesheet" href="atlas.css?v=162">
-  <script src="../js/theme.js?v=162"></script>
-  <script src="../js/native-bridge.js?v=162"></script>
-  <script src="../js/announce.js?v=162" defer></script>
-  <script src="../js/nav-feedback.js?v=162" defer></script>
+  <link rel="stylesheet" href="../css/style.css?v=163">
+  <link rel="stylesheet" href="atlas.css?v=163">
+  <script src="../js/theme.js?v=163"></script>
+  <script src="../js/native-bridge.js?v=163"></script>
+  <script src="../js/announce.js?v=163" defer></script>
+  <script src="../js/nav-feedback.js?v=163" defer></script>
 </head>
 <body class="atlas-body">
   <div class="atlas-page">
@@ -117,7 +117,23 @@
     </footer>
   </div>
 
-  <script src="generated/reader.js?v=162"></script>
-  <script src="atlas.js?v=162"></script>
+
+  <div class="atlas-modal" id="spoilerModal" hidden>
+    <div class="atlas-modal-backdrop" data-close></div>
+    <section class="atlas-modal-card" role="dialog" aria-modal="true" aria-labelledby="spoilerTitle" aria-describedby="spoilerDesc">
+      <div class="atlas-modal-stamp" aria-hidden="true">剧透</div>
+      <p class="atlas-modal-kicker">完整星图 · 剧透确认</p>
+      <h2 id="spoilerTitle">要看得更远吗？</h2>
+      <p class="atlas-modal-copy" id="spoilerDesc">完整星图会显示尚未发布的人物、关系与伏笔。你可以先按进度继续看，或现在展开全部。</p>
+      <p class="atlas-modal-meta" id="spoilerChapter">已发布至第 11 章</p>
+      <div class="atlas-modal-actions">
+        <button class="atlas-modal-btn ghost" type="button" data-close>先按进度看</button>
+        <button class="atlas-modal-btn primary" type="button" id="spoilerConfirm">查看完整星图</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="generated/reader.js?v=163"></script>
+  <script src="atlas.js?v=163"></script>
 </body>
 </html>
