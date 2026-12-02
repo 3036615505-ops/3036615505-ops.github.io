@@ -575,6 +575,90 @@ const legacy = await evaluate(`(() => {
 })()`);
 check('旧摘句记录读成整段区间', legacy.s === 2 && legacy.e === 2 && legacy.so === 0 && legacy.eo === null, JSON.stringify(legacy));
 
+/* -------- 长按整段（2026-12-02） --------
+   摘句改成两段式：第一段长按 → 整段被框起来；第二段由用户拖手柄精调。
+   这一节盯三件事：
+     ① 长按 420ms 后选区覆盖整段，不是只选一个词；
+     ② 工具条报的是整段字数，且多行选区往下让开末尾的原生手柄（≥26px）；
+     ③ 「整段」按钮能把精调后的选区拉回整段。 */
+section('阅读页 · 长按整段');
+
+const longPress = await evaluate(`(async () => {
+  const ps = document.querySelectorAll('.chapter-content p[data-quote-index]');
+  const p = ps[4];
+  p.scrollIntoView({ block: 'center' });
+  await new Promise(res => setTimeout(res, 420));
+  const r = p.getBoundingClientRect();
+  const x = Math.round(r.left + 24), y = Math.round(r.top + 14);
+  const opts = { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch',
+                 isPrimary: true, button: 0, buttons: 1, clientX: x, clientY: y };
+  p.dispatchEvent(new PointerEvent('pointerdown', opts));
+  await new Promise(res => setTimeout(res, 620));
+  p.dispatchEvent(new PointerEvent('pointerup', opts));
+  await new Promise(res => setTimeout(res, 280));
+
+  const sel = getSelection();
+  const text = sel.rangeCount ? sel.toString().trim() : '';
+  const para = (p.textContent || '').trim();
+  const bar = document.getElementById('quoteBar');
+  const rects = sel.rangeCount ? sel.getRangeAt(0).getClientRects() : [];
+  const last = rects[rects.length - 1];
+  const br = bar.getBoundingClientRect();
+  return {
+    paraLen: para.length,
+    selLen: text.length,
+    same: text === para,
+    count: text.replace(/\\s/g, '').length,
+    barVisible: !bar.hidden,
+    label: bar.querySelector('[data-quote-act="save"]').textContent,
+    gap: last ? Math.round(br.top - last.bottom) : -1,
+    lines: rects.length,
+    wholeDisabled: bar.querySelector('[data-quote-act="whole"]').disabled
+  };
+})()`);
+check('长按一段 → 整段被框起来（不是只选一个词）',
+  longPress.same && longPress.selLen === longPress.paraLen && longPress.paraLen > 20,
+  JSON.stringify(longPress));
+check('工具条报整段字数，多行时往下让开末尾手柄',
+  longPress.barVisible && longPress.label === '收藏 ' + longPress.count + ' 字' &&
+  longPress.gap >= 26 && longPress.gap <= 40 && longPress.wholeDisabled === true,
+  JSON.stringify(longPress));
+
+const wholeBack = await evaluate(`(async () => {
+  const ps = document.querySelectorAll('.chapter-content p[data-quote-index]');
+  const p = ps[4];
+  /* 用户去抓原生手柄：先落一次按下（这一步会作废整段锚定窗口，
+     免得把「用户主动收窄」当成「系统手势覆盖」又顶回整段） */
+  const pr = p.getBoundingClientRect();
+  p.dispatchEvent(new PointerEvent('pointerdown', {
+    bubbles: true, cancelable: true, pointerId: 8, pointerType: 'touch',
+    isPrimary: true, button: 0, buttons: 1,
+    clientX: Math.round(pr.left + 30), clientY: Math.round(pr.top + 14)
+  }));
+  /* 再把选区缩到句首 4 个字，模拟用户拖手柄精调 */
+  const s = getSelection(); s.removeAllRanges();
+  const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null);
+  const t = walker.nextNode();
+  const r = document.createRange();
+  r.setStart(t, 0);
+  r.setEnd(t, Math.min(4, t.nodeValue.length));
+  s.addRange(r);
+  await new Promise(res => setTimeout(res, 280));
+  const before = {
+    len: s.toString().length,
+    label: document.querySelector('#quoteBar [data-quote-act="save"]').textContent
+  };
+  document.querySelector('#quoteBar [data-quote-act="whole"]').click();
+  await new Promise(res => setTimeout(res, 240));
+  const after = getSelection().toString().trim();
+  const para = (p.textContent || '').trim();
+  getSelection().removeAllRanges();
+  return { before, afterLen: after.length, paraLen: para.length, same: after === para };
+})()`);
+check('「整段」按钮把精调后的选区拉回整段',
+  wholeBack.before.len < wholeBack.paraLen && wholeBack.same &&
+  wholeBack.afterLen === wholeBack.paraLen, JSON.stringify(wholeBack));
+
 const quoteFpBackup = await evaluate(`localStorage.getItem('reader-footprints')`);
 await evaluate(`(() => {
   const v = ${JSON.stringify(quoteFpBackup)};

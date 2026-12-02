@@ -2263,13 +2263,25 @@
      整段收藏改成选区收藏：长按/拖选任意一句，浮层工具条贴在选区下方
      —— Android 的长按系统菜单在选区上方，放下面才不打架。
      区间用「段号 + 段内字符偏移」记；可以同章跨段，不能跨章：无限流下
-     页面里同时躺着好几章，跨章会让「回到这一页」失去唯一落点。 */
+     页面里同时躺着好几章，跨章会让「回到这一页」失去唯一落点。
+
+     ===== 长按整段（2026-12-02） =====
+     摘句改成两段式：
+       第一段（系统做）：长按一段 → 整段被框起来；
+       第二段（用户做）：用系统手柄把选区拖窄，工具条实时显示当前字数，
+                        收藏时存的就是那一刻的选区；想回到整段点「整段」。
+     为什么不让系统自己选词：Android 长按默认只选一个词，要框住整段得同时拖
+     两个手柄，段落窄、手指粗，几乎没人能一次框准。
+     自己不另画手柄：原生手柄在 Android/iOS 上本来就能用，再造一套更难用。 */
 
   var quoteNative = !!(window.CSS && CSS.highlights && window.Highlight);
   var quoteHL = 'ly-quote';
   var quotePending = null;
   var quoteSelTimer = 0;
   var quoteDismissTimer = 0;
+  var quoteLock = null;      /* 整段锚定窗口：防止系统手势把整段顶回一个词 */
+  var quotePressTimer = 0;
+  var quotePress = null;     /* 当前按下的段落与起点 */
 
   function initQuoteToolbar() {
     if (document.getElementById('quoteBar')) return;
@@ -2280,6 +2292,8 @@
     bar.innerHTML = '<button type="button" data-quote-act="save">收藏</button>' +
       '<span class="quote-bar-div" aria-hidden="true"></span>' +
       '<button type="button" data-quote-act="copy">复制</button>' +
+      '<span class="quote-bar-div" aria-hidden="true"></span>' +
+      '<button type="button" data-quote-act="whole">整段</button>' +
       '<span class="quote-bar-hint" hidden></span>';
     (document.querySelector('.reading-wrapper') || document.body).appendChild(bar);
 
@@ -2289,6 +2303,7 @@
       var btn = e.target.closest ? e.target.closest('[data-quote-act]') : null;
       if (!btn || btn.disabled) return;
       if (btn.getAttribute('data-quote-act') === 'save') saveSelectionQuote();
+      else if (btn.getAttribute('data-quote-act') === 'whole') wholeParagraphQuote();
       else copySelectionQuote();
     });
 
@@ -2308,6 +2323,109 @@
       var t = e.target;
       if (t && t.closest && t.closest('.chapter-content')) e.preventDefault();
     }, true);
+
+    initQuoteLongPress();
+  }
+
+  /* ===== 长按整段 ===== */
+
+  /* 长按 → 把整段框起来。
+     刻意不 preventDefault：一旦拦掉默认行为，滚动和系统手柄会一起没了，
+     第二段（拖手柄精调）就没得玩了。我们只负责在合适的时机把整段选上，
+     系统手势随后要改写选区时另有兜底（见 quoteLock）。 */
+  function initQuoteLongPress() {
+    var HOLD_TOUCH = 420, HOLD_MOUSE = 500, MOVE = 10;
+
+    document.addEventListener('pointerdown', function(e) {
+      /* 新的按下先作废上一轮锚定：用户重新碰正文就是要改选区 */
+      unlockWholeParagraph();
+      if (e.button != null && e.button !== 0) return;
+      var p = paragraphOf(e.target);
+      if (!p) return;
+      quotePress = { x: e.clientX, y: e.clientY, p: p };
+      quotePressTimer = setTimeout(fireQuoteLongPress, e.pointerType === 'mouse' ? HOLD_MOUSE : HOLD_TOUCH);
+    }, { passive: true });
+
+    /* 手指动了就是在滚动或拖手柄，不是在长按 */
+    document.addEventListener('pointermove', function(e) {
+      if (!quotePress) return;
+      if (Math.abs(e.clientX - quotePress.x) > MOVE || Math.abs(e.clientY - quotePress.y) > MOVE) {
+        quotePress = null;
+        clearTimeout(quotePressTimer);
+      }
+    }, { passive: true });
+
+    ['pointerup', 'pointercancel'].forEach(function(type) {
+      document.addEventListener(type, function() {
+        quotePress = null;
+        clearTimeout(quotePressTimer);
+      }, { passive: true });
+    });
+  }
+
+  function fireQuoteLongPress() {
+    var press = quotePress;
+    quotePress = null;
+    clearTimeout(quotePressTimer);
+    if (!press) return;
+
+    var sel = window.getSelection();
+    /* 这一段里已经有选区 → 用户正在精调，不抢 */
+    if (sel && sel.rangeCount && !sel.isCollapsed &&
+        paragraphOf(sel.getRangeAt(0).startContainer) === press.p) return;
+
+    if (!selectWholeParagraph(press.p)) return;
+    lockWholeParagraph(press.p);
+    syncQuotePending();   /* 不等 selectionchange 的 70ms 延迟，先把工具条挂出来 */
+  }
+
+  function selectWholeParagraph(p) {
+    if (!p) return false;
+    var text = p.textContent || '';
+    var r = rangeInParagraph(p, 0, text.length);
+    if (!r) return false;
+    var sel = window.getSelection();
+    if (!sel) return false;
+    sel.removeAllRanges();
+    sel.addRange(r);
+    return true;
+  }
+
+  function paragraphByIndex(file, index) {
+    var sec = document.querySelector('.chapter-block[data-file="' + file + '"]');
+    if (!sec) return null;
+    var ps = sec.querySelectorAll('.chapter-content p[data-quote-index]');
+    return ps[index - 1] || null;
+  }
+
+  /* 整段选好之后，系统的长按手势还会在几百毫秒后落下 —— 它选的是手指底下那个词，
+     会把我们的整段选区顶掉。这里留一个锚定窗口：只要选区被改写成同一段里的极短片段，
+     就框回整段。用户一旦自己动手（新的按下）窗口立即作废，让位给他。 */
+  function lockWholeParagraph(p) {
+    quoteLock = { p: p, until: Date.now() + 1600 };
+  }
+
+  function unlockWholeParagraph() {
+    quoteLock = null;
+  }
+
+  /* 「整段」按钮：把选区拉回整段（第二段精调之后想重来时用） */
+  function wholeParagraphQuote() {
+    var data = quotePending;
+    if (!data || data.cross) return;
+    var p = paragraphByIndex(data.file, data.s);
+    if (!p) return;
+    if (!selectWholeParagraph(p)) return;
+    lockWholeParagraph(p);
+    syncQuotePending();
+  }
+
+  /* 把当前选区同步进工具条（不等 selectionchange 的防抖） */
+  function syncQuotePending() {
+    var data = readSelection();
+    if (!data || data.short) return;
+    quotePending = data;
+    showQuoteBar(data);
   }
 
   function paragraphOf(node) {
@@ -2386,6 +2504,8 @@
   function onQuoteSelectionChange() {
     var data = readSelection();
     if (!data) {
+      /* 选区被清掉：锚定窗口作废（用户已经换目标了） */
+      unlockWholeParagraph();
       /* 点工具条会先清掉选区，留一点时间给按钮把 pending 用完 */
       clearTimeout(quoteDismissTimer);
       quoteDismissTimer = setTimeout(function() {
@@ -2395,6 +2515,23 @@
       return;
     }
     if (data.short) { quotePending = null; hideQuoteBar(); return; }
+
+    /* 系统长按手势把整段顶成一个词时，框回整段。
+       条件收紧到「同一段 + 极短选区 + 锚定窗口内」：用户拖手柄时选区会变长或换段，
+       不会命中这条；真想只框一个词，先点别处取消锚定再长按。 */
+    if (quoteLock && quoteLock.until > Date.now()) {
+      var lockP = quoteLock.p;
+      var lockSec = lockP.closest ? lockP.closest('.chapter-block') : null;
+      var lockFile = lockSec ? lockSec.getAttribute('data-file') : '';
+      var samePara = data.file === lockFile && data.s === Number(lockP.dataset.quoteIndex);
+      if (samePara && data.text.replace(/\s/g, '').length <= 6) {
+        selectWholeParagraph(lockP);
+        syncQuotePending();
+        return;
+      }
+      if (!samePara) unlockWholeParagraph();
+    }
+
     quotePending = data;
     showQuoteBar(data);
   }
@@ -2406,35 +2543,52 @@
     var vh = window.innerHeight;
     var barH = 44;
 
-    /* 贴选区末行下方；下方放不下才回退到首行上方，再不行夹在视口内 */
-    var cx = data.last.left + data.last.width / 2;
-    var left = Math.max(108, Math.min(vw - 108, cx));
-    var top = data.last.bottom + 12;
-    if (top + barH > vh - 8) {
-      var above = data.first.top - barH - 8;
-      top = above >= 8 ? above : Math.max(8, vh - barH - 12);
-    }
-
     var save = bar.querySelector('[data-quote-act="save"]');
     var copy = bar.querySelector('[data-quote-act="copy"]');
+    var whole = bar.querySelector('[data-quote-act="whole"]');
     var hint = bar.querySelector('.quote-bar-hint');
 
     if (data.cross) {
       save.hidden = true;
       copy.hidden = true;
+      if (whole) whole.hidden = true;
       hint.hidden = false;
       hint.textContent = '跨章不可摘';
     } else {
       save.hidden = false;
       copy.hidden = false;
+      if (whole) whole.hidden = false;
       hint.hidden = true;
       save.textContent = '收藏 ' + data.text.replace(/\s/g, '').length + ' 字';
     }
 
+    /* 先亮出来再量宽：left 是中心点（CSS 用 translateX(-50%)），得知道半宽才能摆位 */
+    bar.hidden = false;
+    var barW = bar.offsetWidth || 216;
+
+    /* 贴选区末行下方；下方放不下才回退到首行上方，再不行夹在视口内。
+       多行选区往下让 30px：原生拖拽手柄就落在末行右下方 20 多像素处，
+       贴太近工具条会压住手柄，第二段（拖窄）就无从下手。 */
+    var multiline = data.last.bottom > data.first.bottom + 2;
+    var gap = multiline ? 30 : 12;
+    var cx = data.last.left + data.last.width / 2;
+    var left = Math.max(barW / 2 + 10, Math.min(vw - barW / 2 - 10, cx));
+    var top = data.last.bottom + gap;
+    if (top + barH > vh - 8) {
+      var above = data.first.top - barH - 8;
+      top = above >= 8 ? above : Math.max(8, vh - barH - 12);
+    }
+
     bar.style.left = left + 'px';
     bar.style.top = top + 'px';
-    bar.hidden = false;
     requestAnimationFrame(function() { bar.classList.add('in'); });
+
+    /* 「整段」按钮：已经是整段了就置灰，免得点了没反应 */
+    if (whole && !data.cross) {
+      var p = paragraphByIndex(data.file, data.s);
+      var full = p ? (p.textContent || '').replace(/\s/g, '').length : 0;
+      whole.disabled = data.text.replace(/\s/g, '').length >= full;
+    }
   }
 
   function hideQuoteBar() {

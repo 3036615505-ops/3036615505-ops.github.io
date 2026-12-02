@@ -5548,6 +5548,12 @@ body.bars-on #readerBattery { opacity: 0; }
 
 .quote-bar button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.13); }
 
+/* 「整段」按钮：已经是整段时置灰 */
+.quote-bar button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
 :root[data-theme="dark"] .quote-bar button:hover:not(:disabled) { background: rgba(0, 0, 0, 0.08); }
 
 .quote-bar-div {
