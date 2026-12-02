@@ -58,7 +58,8 @@
     paraGap: localStorage.getItem('reader-paragap') || 'normal',
     barsVisible: false,
     settingsVisible: false,
-    autoCloseTimer: null
+    autoCloseTimer: null,
+    barsSettleTimer: null
   };
 
   var fontSizes = ['small', 'medium', 'large'];
@@ -800,6 +801,12 @@
 
   /* ===== BARS ===== */
 
+  /* 顶部/底部工具栏滑行 0.28s。毛玻璃与半透明纸色等滑到位（300ms）后再挂
+     （style.css 的 body.bars-settled）：移动中的 backdrop-filter 每帧都要重新取
+     背后的图层做模糊，而只关模糊不补底色又会让正文透出来 —— 所以滑行期间用不透明
+     纸色，到位后一次性切成半透明 + 毛玻璃。 */
+  var BARS_SETTLE_MS = 300;
+
   function showBars() {
     state.barsVisible = true;
     var top = document.getElementById('readerTopbar');
@@ -808,6 +815,11 @@
     if (bot) bot.classList.add('visible');
     /* 工具栏在场时状态栏让位：底栏正好压在状态栏上，两行字会叠在一起 */
     document.body.classList.add('bars-on');
+    document.body.classList.remove('bars-settled');
+    clearTimeout(state.barsSettleTimer);
+    state.barsSettleTimer = setTimeout(function() {
+      if (state.barsVisible) document.body.classList.add('bars-settled');
+    }, BARS_SETTLE_MS);
     startAutoClose();
   }
 
@@ -815,6 +827,9 @@
     state.barsVisible = false;
     state.settingsVisible = false;
     stopAutoClose();
+    /* 收起时先退回不透明纸色再滑走：半透明 + 毛玻璃只属于「停在那里」的状态 */
+    clearTimeout(state.barsSettleTimer);
+    document.body.classList.remove('bars-settled');
     var top = document.getElementById('readerTopbar');
     var bot = document.getElementById('readerBottombar');
     if (top) top.classList.remove('visible');

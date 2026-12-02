@@ -17,11 +17,11 @@
 | 项 | 值 |
 |---|---|
 | 线上 | <https://zephyrw.site>（GitHub Pages，push 即发布） |
-| 站点资源版本 | `?v=173`（全站 HTML 引用统一；楷体子集另有 `?f=` 缓存键） |
-| SW 缓存名 | `linyuan-v118`（逐版记录在 `docs/SW-HISTORY.md`） |
+| 站点资源版本 | `?v=174`（全站 HTML 引用统一；楷体子集另有 `?f=` 缓存键） |
+| SW 缓存名 | `linyuan-v119`（逐版记录在 `docs/SW-HISTORY.md`） |
 | 内容契约 | `content/*.json`（manifest + 11 章 + 18 人）是 Android 原生版的数据源；由 `tools/gen-content.mjs` 从页面/数据源派生，`tools/check-content.mjs` 逐字守卫；**不进 PRECACHE、不带 `?v=`、不被任何页面引用**，改它既不升 `?v=` 也不升 `CACHE` |
-| 阅读器模块 | dom 57 行 · flags 71 · store 328 · engine 531 · ui 4027 · 入口 30（行数由 `tools/compact-comments.py` 压过注释，只当量级看） |
-| 样式 | `css/style.css` 5586 行（4 套主题令牌；文末「v10 · 2026-11-25 UI 改版」一层是平板双栏与各页改版，其后「v11 · 自由选句」一层是选区工具条与底纹，全部写在旧规则之后靠层叠覆盖） |
+| 阅读器模块 | dom 57 行 · flags 71 · store 328 · engine 531 · ui 4042 · 入口 30（行数由 `tools/compact-comments.py` 压过注释，只当量级看） |
+| 样式 | `css/style.css` 5598 行（4 套主题令牌；文末「v10 · 2026-11-25 UI 改版」一层是平板双栏与各页改版，其后「v11 · 自由选句」一层是选区工具条与底纹，全部写在旧规则之后靠层叠覆盖） |
 | 章节 | 11 章（3043 / 2553 / 2074 / 2451 / 2013 / 2184 / 2022 / 2339 / 2134 / 2463 / 3240 字，按 `CHAPTERS.words`），源稿在 `manuscript/`；`CHAPTERS` 带 `year`（四位数字）+ `date`/`dates`，首页光阴册按学年学期分段（标签如「二〇二二 · 高一上」，年级由 `COHORT_YEAR` 推出）；一章多日 → 日期列每 4 秒跳一格，章内日期（如第一章九月十七）插在场景切换后，不挂章末；与上一章同一天时用 `new-chapter.js --nodate`（数据照旧记日期供光阴册分组，但章节页不输出日期行） |
 | 人物 | 18 人（新叶 7 / 青枝 4 / 乔木 7）**全部有立绘**（`assets/portrait-<slug>-1024.webp`，1024×960）；列表页 `novel/characters.html` + 每人一个详细页 `novel/character-*.html`；数据在 `js/characters-data.js`，由 `tools/make-characters.mjs` 生成。星图工作台的人物文字改动先写 `atlas/data/character-text.json`，点「同步到人物页」会执行 `tools/apply-character-text.mjs --write --gen`；飞书同步会覆盖这一层 |
 | 字体 | 黑体/系统/楷体 + **导入自己的字体**（FontFace + IndexedDB，reader.ui.js `installUserFont`，详见 `app/FONT-BRIDGE.md`）。楷体子集 = **GB2312 一级常用字 3755 + 已用字 + ASCII + 标点 = 3924 字 / 900.6KB（主片 342.5 + 兜底片 558.1）**（`tools/make-kai-subset.py` 生成；**不在 SW 预缓存**，选楷体才懒加载；URL 里的 `?f=` 是字体缓存键，换字体必须 +1；要瘦身用 `--minimal` 回到「仅已用字」约 205KB）。两套自托管字体（站酷小薇、楷体子集）的 OFL 许可原文在 `assets/fonts/OFL-*.txt`。原始 `linyuan-kai.ttf`（1.73MB）已移出仓库，母版在仓库外 `_source-assets/assets/fonts/`。系统字体在 WebView 里拿不到 ROM 主题字体，这是 ROM 限制不是 bug |
@@ -190,7 +190,7 @@ git push -u origin wip/mac-键盘
 git config core.hooksPath .githooks   # 没配则本地九项校验不跑，只剩 CI 兜底
 ```
 
-**版本号现状**：`?v=173`（2026-12-02）。谁改谁 bump，`?v=` 与改动一起提交，不要攒——
+**版本号现状**：`?v=174`（2026-12-02）。谁改谁 bump，`?v=` 与改动一起提交，不要攒——
 攒多了中间任何一次 push 都可能带着别人的旧缓存。
 
 ## 两类改动，两种流程

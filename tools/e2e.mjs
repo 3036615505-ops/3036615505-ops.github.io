@@ -2044,6 +2044,43 @@ check('「自动滚屏」仍在工具栏，没有被迁进设置面板（工具�
   autoScrolledAway.inRow === true && autoScrolledAway.inSettings === false,
   JSON.stringify(autoScrolledAway));
 
+/* 工具栏的「先实后虚」：滑动期间必须是不透明纸色 + 没有毛玻璃。
+   移动中的 backdrop-filter 每帧都要重新取背后的图层做模糊，是低端机掉帧的主因；
+   到位（300ms）之后才切成半透明 + 毛玻璃。这条同时守着两件事：
+     ① 滑动期间不挂毛玻璃（性能）；
+     ② 滑动期间底色必须不透明 —— 只关模糊不补底色，正文会清晰透出来（视觉）。 */
+const barsPaint = await evaluate(`(async () => {
+  const bot = document.getElementById('readerBottombar');
+  const tap = () => {
+    const p = document.querySelector('.chapter-content p[data-quote-index]');
+    p.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true,
+      clientX: Math.round(innerWidth / 2), clientY: Math.round(innerHeight / 2), view: window }));
+  };
+  getSelection().removeAllRanges();
+  if (bot.classList.contains('visible')) { tap(); await new Promise(r => setTimeout(r, 520)); }
+  tap();
+  await new Promise(r => setTimeout(r, 120));
+  const reading = () => {
+    const cs = getComputedStyle(bot);
+    return {
+      settled: document.body.classList.contains('bars-settled'),
+      filter: cs.backdropFilter || cs.webkitBackdropFilter || 'none',
+      bg: cs.backgroundColor
+    };
+  };
+  const during = reading();
+  await new Promise(r => setTimeout(r, 320));
+  const after = reading();
+  return { during, after, visible: bot.classList.contains('visible') };
+})()`);
+check('工具栏滑动期间不挂毛玻璃且底色不透明，到位后才切成半透明 + 毛玻璃',
+  barsPaint.visible === true &&
+  barsPaint.during.settled === false && barsPaint.during.filter === 'none' &&
+  barsPaint.during.bg.indexOf('/') < 0 &&
+  barsPaint.after.settled === true && /^blur\(/.test(barsPaint.after.filter) &&
+  barsPaint.after.bg.indexOf('/') > 0,
+  JSON.stringify(barsPaint));
+
 const searchFlag = await evaluate(`(() => {
   const btn = document.querySelector('button[onclick*="openSearch"]');
   const builtBefore = !!document.getElementById('searchOverlay');

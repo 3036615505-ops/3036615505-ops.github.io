@@ -1492,7 +1492,11 @@ body.reading-page {
   gap: 10px;
   z-index: 200;
   transform: translateY(calc(-100% - 20px));
-  transition: transform 0.28s ease, background 0.3s, box-shadow 0.3s;
+  /* 只过渡 transform。background / box-shadow 以前也在列表里：
+     底栏那圈 34px 晕圈阴影在 0.3s 里逐帧重画，配上毛玻璃就是低端机最贵的组合。
+     阴影改成随类名瞬时到位（栏此时还在视口外，看不出来）。 */
+  transition: transform 0.28s ease;
+  will-change: transform;
   border: 1px solid var(--reader-border);
   border-radius: 18px;
   box-shadow: var(--reader-shadow);
@@ -1732,7 +1736,9 @@ body.reading-page {
   /* 面板打开时工具栏仍要能点：抽屉层是 400，必须压在它上面 */
   z-index: 450;
   transform: translateY(calc(100% + 24px));
-  transition: transform 0.28s ease, background 0.3s, box-shadow 0.3s;
+  /* 同顶栏：只过渡 transform，晕圈阴影不再逐帧重画 */
+  transition: transform 0.28s ease;
+  will-change: transform;
   padding-bottom: var(--safe-bottom);
   border: 1px solid var(--reader-border);
   border-radius: 22px;
@@ -4959,8 +4965,14 @@ body.bars-on #readerBattery { opacity: 0; }
    晕圈只在 .visible 时给：收起时栏在视口外 20px，晕圈会有 14px 探进视口。
    不支持毛玻璃或 color-mix 的内核，这两条整条作废，退回原来的不透明底色。 */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .reader-topbar,
-  .reader-bottombar {
+  /* 半透明 + 毛玻璃只在「滑到位之后」成立（body.bars-settled，showBars 在 300ms 后加）。
+     两件事必须一起做，缺一不可：
+       ① 移动中的 backdrop-filter 每帧都要重新取背后的图层做模糊，是低端机上最贵的一项；
+       ② 但只关模糊不补底色不行 —— 84% 纸色在没有毛玻璃遮着的时候，背后的字会清晰
+          透出来（实测截图里整行字可读），所以滑行期间直接用不透明纸色。
+     到位后一次性切成半透明 + 毛玻璃，切的时候栏已经不动了，只有一帧的亮度微调。 */
+  body.bars-settled .reader-topbar,
+  body.bars-settled .reader-bottombar {
     background: color-mix(in srgb, var(--reader-surface) 84%, transparent);
     -webkit-backdrop-filter: blur(18px) saturate(1.1);
     backdrop-filter: blur(18px) saturate(1.1);
